@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>제시문 면접 타이머 · 예약 시작</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --ink:#15171a; --muted:#6b7078; --line:#dfe2e7; --track:#e6e9ef;
+  --accent:#2f7fe0; --accent-soft:#e3eefc; --on-accent:#ffffff; --warn:#f07a1a; --warn-soft:#fdeedf;
+  --f-num:"Roboto","SF Pro Display",-apple-system,"Helvetica Neue",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1114; --surface:#1a1d21; --ink:#eceef1; --muted:#8e939b; --line:#2b2f35; --track:#262a30;
+  --accent:#4a90ec; --accent-soft:#1a2a40; --warn:#f5923f; --warn-soft:#3a2616; color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+[hidden]{display:none!important}
+.screen{max-width:460px;min-height:100%;margin:0 auto;padding-block:18px 16px;display:flex;flex-direction:column;gap:16px}
+#timer{height:100%}
+.label{font-size:.75rem;letter-spacing:.06em;color:var(--muted);font-weight:500}
+h1{font-weight:600;font-size:1.35rem;margin:0}
+.sub{margin:4px 0 0;color:var(--muted);font-size:.86rem}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+button{font-family:var(--f-body);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{font-size:1rem;font-weight:500;min-height:52px;padding:0 18px;border-radius:26px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.big{min-height:60px;font-size:1.08rem;width:100%}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px}
+.now{font-family:var(--f-num);font-weight:300;font-size:clamp(2.6rem,13vw,3.6rem);line-height:1;font-variant-numeric:tabular-nums;text-align:center}
+.nowsub{text-align:center;color:var(--muted);font-size:.82rem}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field input{width:100%;min-height:48px;font:16px var(--f-num);padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink)}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.chip{aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--f-num);font-size:1.3rem;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
+.toggle{display:flex;align-items:center;gap:10px;font-size:.95rem;cursor:pointer;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.toggle input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td{padding:7px 0;border-top:1px solid var(--line)}
+tr:first-child td{border-top:0}
+td.t{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap;width:7.5em}
+td.d{color:var(--muted);text-align:right;white-space:nowrap}
+.end{font-size:.9rem;color:var(--muted)} .end b{color:var(--ink);font-family:var(--f-num);font-weight:500}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{min-height:40px;padding:0 14px;font-size:.86rem;border-radius:20px}
+.clock{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:.95rem;color:var(--muted)}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:0}
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.qnum{font-weight:600;font-size:1.15rem}
+.phase{font-size:.85rem;font-weight:500;color:var(--accent);padding:3px 12px;border-radius:999px;background:var(--accent-soft)}
+.phase.warn{color:var(--warn);background:var(--warn-soft)}
+.dial{position:relative;width:min(80vw,48vh,320px);aspect-ratio:1;max-width:100%}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ring-track{fill:none;stroke:var(--track);stroke-width:7}
+.ring-arc{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;transition:stroke .3s}
+.ring-arc.warn{stroke:var(--warn)}
+.tick{stroke:var(--warn);stroke-width:2.5;stroke-linecap:round}
+.tick-label{fill:var(--warn);font-family:var(--f-body);font-size:7.5px;font-weight:600}
+.dial-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.time{font-family:var(--f-num);font-weight:300;font-size:clamp(3.4rem,17vw,5.2rem);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.time.warn{color:var(--warn)}
+.next{color:var(--muted);font-size:.82rem;min-height:1.3em;padding:0 16%}
+.strip{display:flex;gap:3px;height:8px;width:100%}
+.seg{position:relative;border-radius:4px;background:var(--track);overflow:hidden}
+.seg .fill{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--accent)}
+.seg.done .fill{width:100%;opacity:.4}
+.gate{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);font-size:1rem;font-weight:600;cursor:pointer}
+.sound{display:flex;gap:8px;align-items:center;justify-content:center;font-size:.8rem;color:var(--muted)}
+.sound .btn{min-height:36px;padding:0 14px;font-size:.8rem;border-radius:18px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}.btn:active{transform:none}}
+@media (max-height:620px){.sound{display:none}}
+</style></head>
+<body>
+
+<section class="screen" id="setup">
+  <header>
+    <h1>제시문 면접 타이머</h1>
+    <p class="sub">모든 교실 기기에서 같은 설정으로 열어 두면, 정해진 시각에 함께 시작합니다.</p>
+  </header>
+
+  <div class="card">
+    <div class="label">이 기기의 현재 시각</div>
+    <div class="now" id="nowBig">--:--:--</div>
+    <div class="nowsub">다른 기기와 나란히 놓고 초가 같이 넘어가는지 확인하세요.</div>
+  </div>
+
+  <div class="row">
+    <div class="field"><label class="label" for="dateIn">날짜</label><input type="date" id="dateIn"></div>
+    <div class="field"><label class="label" for="timeIn">시작 시각</label><input type="time" id="timeIn" step="1"></div>
+  </div>
+
+  <div class="field">
+    <div class="label">시작 문항</div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <label class="toggle" for="skipOne"><input type="checkbox" id="skipOne"> 1번 문항 제외하고 진행</label>
+
+  <div class="card">
+    <div class="label">진행 시간표</div>
+    <table><tbody id="plan"></tbody></table>
+    <div class="end" id="endText"></div>
+  </div>
+
+  <button class="btn big primary" id="goBtn">이 설정으로 대기 시작</button>
+</section>
+
+<section class="screen" id="timer" hidden>
+  <div class="top">
+    <button class="btn back" id="backBtn">‹ 설정</button>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+  <div class="stage">
+    <button class="gate" id="gate" hidden>소리가 꺼져 있어요 · 눌러서 켜기</button>
+    <div class="head">
+      <span class="qnum" id="qnum">2번 문항</span>
+      <span class="phase" id="phase">2분</span>
+    </div>
+    <div class="dial">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ring-track" cx="100" cy="100" r="90"/>
+        <circle class="ring-arc" id="arc" cx="100" cy="100" r="90" transform="rotate(-90 100 100)"/>
+        <g id="tickG" hidden>
+          <line class="tick" id="tick" x1="100" y1="3" x2="100" y2="17"/>
+          <text class="tick-label" id="tickLabel" text-anchor="middle">1분</text>
+        </g>
+      </svg>
+      <div class="dial-in">
+        <div class="time" id="time">02:00</div>
+        <div class="next" id="nextLabel"></div>
+      </div>
+    </div>
+    <div class="strip" id="strip"></div>
+  </div>
+  <div class="sound">
+    <span>소리 확인</span>
+    <button class="btn" id="testKnock">노크</button>
+    <button class="btn" id="testBell">종</button>
+  </div>
+</section>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const SHORT = 120e3, LONG1 = 18*60e3, LONG = 8*60e3, R = 90, C = 2*Math.PI*R;
+  // 기본값: 2026-11-27 13:40:00, 2번부터
+  let cfg = { date:'2026-11-27', time:'13:40:00', start:2, skipOne:false };
+  let phases = [], cum = [], total = 0, startAt = 0;
+  let view = 'setup', tickFor = -1, lastIdx = null, lastFin = false, knockedFor = -1, wakeLock = null;
+
+  $('arc').setAttribute('stroke-dasharray', C.toFixed(2));
+
+  /* ---------- audio ---------- */
+  let ctx = null, noiseBuf = null;
+  function ac(){
+    try{
+      if(!ctx){ const Ctor = window.AudioContext || window.webkitAudioContext; ctx = new Ctor(); }
+      if(ctx.state !== 'running') ctx.resume();
+    }catch(e){}
+    return ctx;
+  }
+  function noise(c){
+    if(noiseBuf) return noiseBuf;
+    noiseBuf = c.createBuffer(1, c.sampleRate*0.25, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    return noiseBuf;
+  }
+  function knockOnce(c, t, vel){
+    const out = c.createGain(); out.gain.value = vel; out.connect(c.destination);
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(95, t+0.12);
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.9, t+0.003); og.gain.exponentialRampToValueAtTime(0.0001, t+0.16);
+    o.connect(og).connect(out); o.start(t); o.stop(t+0.2);
+    const o2 = c.createOscillator(), og2 = c.createGain();
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(420, t); o2.frequency.exponentialRampToValueAtTime(300, t+0.06);
+    og2.gain.setValueAtTime(0.0001, t); og2.gain.exponentialRampToValueAtTime(0.35, t+0.002); og2.gain.exponentialRampToValueAtTime(0.0001, t+0.07);
+    o2.connect(og2).connect(out); o2.start(t); o2.stop(t+0.1);
+    const n = c.createBufferSource(); n.buffer = noise(c);
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 1.4;
+    const ng = c.createGain();
+    ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.7, t+0.002); ng.gain.exponentialRampToValueAtTime(0.0001, t+0.045);
+    n.connect(bp).connect(ng).connect(out); n.start(t); n.stop(t+0.06);
+  }
+  function playKnock(){ const c = ac(); if(!c) return; const t = c.currentTime + 0.03; knockOnce(c,t,0.9); knockOnce(c,t+0.2,0.8); knockOnce(c,t+0.4,0.95); }
+  function playBell(){
+    const c = ac(); if(!c) return; const t = c.currentTime + 0.02, f = 1320;
+    const master = c.createGain(); master.gain.value = 0.32; master.connect(c.destination);
+    [[1,1,2.4],[2.0,0.45,1.6],[2.76,0.35,1.1],[5.4,0.18,0.6],[8.93,0.08,0.35]].forEach(([r,g,d])=>{
+      const o = c.createOscillator(), og = c.createGain();
+      o.type = 'sine'; o.frequency.value = f*r;
+      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(g, t+0.004); og.gain.exponentialRampToValueAtTime(0.0001, t+d);
+      o.connect(og).connect(master); o.start(t); o.stop(t+d+0.05);
+    });
+  }
+
+  /* ---------- schedule ---------- */
+  const pool = () => cfg.skipOne ? [2,3,4,5] : [1,2,3,4,5];
+  function order(){ const p = pool(), k = Math.max(0, p.indexOf(cfg.start)); return p.slice(k).concat(p.slice(0,k)); }
+  function build(){
+    phases = []; cum = []; total = 0;
+    order().forEach(q=>{ [{q,dur:SHORT,long:false},{q,dur:q===1?LONG1:LONG,long:true}].forEach(p=>{ cum.push(total); total += p.dur; phases.push(p); }); });
+    const [y,m,d] = cfg.date.split('-').map(Number), [hh,mm,ss] = (cfg.time+':00').split(':').map(Number);
+    startAt = new Date(y, (m||1)-1, d||1, hh||0, mm||0, ss||0).getTime();
+    tickFor = -1;
+  }
+  const two = n => String(n).padStart(2,'0');
+  const hms = t => { const d = new Date(t); return two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds()); };
+  const hm = t => { const d = new Date(t); return two(d.getHours())+':'+two(d.getMinutes()) + (d.getSeconds() ? ':'+two(d.getSeconds()) : ''); };
+  const fmt = ms => { let s = Math.max(0, Math.ceil(ms/1000)); const h = Math.floor(s/3600); s -= h*3600;
+    return (h ? h+':' : '') + two(Math.floor(s/60))+':'+two(s%60); };
+
+  /* ---------- setup ---------- */
+  function renderSetup(){
+    const chips = $('chips'); chips.innerHTML = '';
+    for(let i=1;i<=5;i++){
+      const b = document.createElement('button');
+      b.className = 'chip' + (i===cfg.start ? ' on' : ''); b.textContent = i;
+      b.setAttribute('aria-label', i+'번부터 시작'); b.disabled = cfg.skipOne && i===1;
+      b.onclick = () => { cfg.start = i; build(); renderSetup(); };
+      chips.appendChild(b);
+    }
+    $('skipOne').checked = cfg.skipOne;
+    $('plan').innerHTML = phases.map((p,i)=>
+      '<tr><td class="t">'+hm(startAt+cum[i])+'</td><td>'+p.q+'번 문항'+(p.long?'':' 시작')+'</td><td class="d">'+(p.dur/60e3)+'분</td></tr>').join('');
+    $('endText').innerHTML = '종료 <b>'+hm(startAt+total)+'</b> · 순서 '+order().map(q=>'<b>'+q+'</b>').join(' → ');
+  }
+  $('dateIn').value = cfg.date; $('timeIn').value = cfg.time;
+  $('dateIn').onchange = e => { if(e.target.value){ cfg.date = e.target.value; build(); renderSetup(); } };
+  $('timeIn').onchange = e => { if(e.target.value){ cfg.time = e.target.value; build(); renderSetup(); } };
+  $('skipOne').onchange = e => { cfg.skipOne = e.target.checked; if(cfg.skipOne && cfg.start===1) cfg.start = 2; build(); renderSetup(); };
+
+  /* ---------- timer view ---------- */
+  function renderStrip(){
+    const s = $('strip'); s.innerHTML = '';
+    phases.forEach(p=>{ const d = document.createElement('div'); d.className = 'seg'; d.style.flex = (p.dur/1000)+' 1 0'; d.innerHTML = '<div class="fill"></div>'; s.appendChild(d); });
+  }
+  function placeTick(p, idx){
+    if(tickFor === idx) return; tickFor = idx;
+    $('tickG').hidden = !p.long; if(!p.long) return;
+    const deg = 360*60e3/p.dur;
+    $('tick').setAttribute('transform', 'rotate('+deg+' 100 100)');
+    const a = (deg-90)*Math.PI/180, lr = 74;
+    $('tickLabel').setAttribute('x', (100 + lr*Math.cos(a)).toFixed(1));
+    $('tickLabel').setAttribute('y', (100 + lr*Math.sin(a) + 2.5).toFixed(1));
+  }
+  function phaseIdx(e){ for(let i=0;i<phases.length;i++) if(e < cum[i]+phases[i].dur) return i; return phases.length-1; }
+  function render(now, e, fin, idx){
+    const before = e < 0;
+    const segs = $('strip').children;
+    for(let i=0;i<segs.length;i++){
+      segs[i].classList.toggle('done', !before && (i<idx || fin));
+      const f = segs[i].firstChild;
+      if(!before && i===idx && !fin) f.style.width = Math.min(100,(e-cum[i])/phases[i].dur*100)+'%';
+      else if(before || (i>idx && !fin)) f.style.width = '0';
+      else f.style.width = '';
+    }
+    if(fin){
+      $('time').textContent = '00:00'; $('qnum').textContent = '모든 문항 종료';
+      $('phase').textContent = '수고하셨습니다'; $('nextLabel').textContent = hm(startAt+total)+' 종료';
+      $('arc').style.opacity = 0; $('tickG').hidden = true; tickFor = -1;
+      ['time','phase','arc'].forEach(k=>$(k).classList.remove('warn')); return;
+    }
+    const p = phases[idx];
+    if(before){
+      placeTick(p, idx); $('arc').style.opacity = 1;
+      $('arc').setAttribute('stroke-dashoffset', '0');
+      $('time').textContent = fmt(-e);
+      ['time','phase','arc'].forEach(k=>$(k).classList.remove('warn'));
+      $('qnum').textContent = p.q+'번 문항부터';
+      $('phase').textContent = '시작 대기';
+      $('nextLabel').textContent = hms(startAt)+'에 자동으로 시작돼요';
+      return;
+    }
+    const left = Math.max(0, cum[idx]+p.dur-e), warn = p.long && left <= 60e3;
+    placeTick(p, idx); $('arc').style.opacity = left > 0 ? 1 : 0;
+    $('arc').setAttribute('stroke-dashoffset', (C*(1-left/p.dur)).toFixed(2));
+    $('time').textContent = fmt(left);
+    ['time','phase','arc'].forEach(k=>$(k).classList.toggle('warn', warn));
+    $('qnum').textContent = p.q+'번 문항';
+    $('phase').textContent = (p.dur/60e3)+'분';
+    const n = phases[idx+1];
+    $('nextLabel').textContent = n ? hm(startAt+cum[idx+1])+' · 다음 '+n.q+'번 '+(n.dur/60e3)+'분' : hm(startAt+total)+' 종료 · 마지막 구간';
+  }
+
+  /* ---------- engine: everything derives from the device clock ---------- */
+  function tick(){
+    const now = Date.now(), e = now - startAt, fin = e >= total, idx = e < 0 ? -1 : (fin ? phases.length-1 : phaseIdx(e));
+    $('nowBig').textContent = hms(now); $('clock').textContent = hms(now);
+    if(view === 'timer'){
+      if(lastIdx !== null){
+        if(idx > lastIdx && !fin && e - cum[idx] < 3000) playBell();      // 시작 및 구간 전환
+        if(fin && !lastFin && e - total < 3000) playBell();              // 마지막 종료
+        if(idx >= 0 && !fin){
+          const p = phases[idx], left = cum[idx]+p.dur-e;
+          if(p.long && left <= 60e3 && knockedFor !== idx){ knockedFor = idx; if(60e3-left < 3000) playKnock(); }
+        }
+      } else if(idx >= 0 && !fin){ const p = phases[idx]; if(p.long && cum[idx]+p.dur-e <= 60e3) knockedFor = idx; }
+      lastIdx = idx; lastFin = fin;
+      render(now, e, fin, Math.max(0, idx));
+      $('gate').hidden = !!(ctx && ctx.state === 'running');
+    }
+  }
+  setInterval(tick, 100);
+
+  async function lockScreen(){ try{ if('wakeLock' in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', ()=>{ wakeLock = null; }); } }catch(e){} }
+  function releaseLock(){ try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null; }
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && view==='timer'){ lockScreen(); ac(); } });
+
+  $('goBtn').onclick = () => {
+    ac(); build(); renderStrip(); lastIdx = null; lastFin = false; knockedFor = -1;
+    view = 'timer'; $('setup').hidden = true; $('timer').hidden = false; try{ window.scrollTo(0,0); }catch(e){}
+    lockScreen(); tick();
+  };
+  $('backBtn').onclick = () => { view = 'setup'; $('timer').hidden = true; $('setup').hidden = false; releaseLock(); renderSetup(); };
+  $('gate').onclick = () => { ac(); lockScreen(); };
+  $('testKnock').onclick = playKnock;
+  $('testBell').onclick = playBell;
+
+  build(); renderSetup(); tick();
+}
+</script>
+</body></html>
